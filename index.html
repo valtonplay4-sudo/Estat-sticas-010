@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>G — Dashboard de Monetização</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"/>
+<style>
+*,::before,::after{box-sizing:border-box;margin:0;padding:0;border:0}
+:root{
+  --bg:oklch(0.16 0.012 250);
+  --fg:oklch(0.97 0.005 250);
+  --card:oklch(0.20 0.014 250);
+  --popover:oklch(0.21 0.015 250);
+  --primary:oklch(0.74 0.16 155);
+  --primary-fg:oklch(0.18 0.02 155);
+  --muted:oklch(0.24 0.014 250);
+  --muted-fg:oklch(0.66 0.02 250);
+  --accent:oklch(0.28 0.02 250);
+  --border:oklch(0.28 0.015 250 / 70%);
+  --destructive:oklch(0.65 0.22 27);
+  --chart1:oklch(0.74 0.16 155);
+  --chart2:oklch(0.70 0.17 230);
+  --r:0.875rem;
+  --shadow:0 10px 40px -10px oklch(0 0 0/.5),0 1px 0 0 oklch(1 0 0/.04) inset;
+}
+html,body{min-height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{cursor:pointer;font-family:inherit;background:none;border:none;color:inherit}
+input{font-family:inherit;background:none;border:none;color:inherit;outline:none}
+table{border-collapse:collapse}
+
+/* layout */
+.layout{display:flex;min-height:100vh;position:relative}
+.glow1{position:fixed;top:-160px;left:-80px;width:480px;height:480px;border-radius:50%;background:color-mix(in oklch,var(--primary) 10%,transparent);filter:blur(120px);pointer-events:none;z-index:0}
+.glow2{position:fixed;top:33%;right:-128px;width:420px;height:420px;border-radius:50%;background:color-mix(in oklch,var(--chart2) 10%,transparent);filter:blur(140px);pointer-events:none;z-index:0}
+
+/* sidebar */
+.sidebar{
+  width:288px;flex-shrink:0;display:flex;flex-direction:column;
+  border-right:1px solid var(--border);
+  background:color-mix(in oklch,var(--card) 30%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  position:sticky;top:0;height:100vh;overflow-y:auto;z-index:10;
+}
+.sb-head{padding:24px;display:flex;align-items:center;gap:12px}
+.logo-g{
+  width:48px;height:48px;border-radius:16px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--primary),oklch(0.70 0.17 200));
+  display:grid;place-items:center;font-weight:900;font-size:20px;
+  color:var(--primary-fg);letter-spacing:-.04em;
+  box-shadow:0 0 28px -4px oklch(0.74 0.16 155/.65);
+}
+.sb-title{font-size:15px;font-weight:600;letter-spacing:-.02em}
+.sb-sub{font-size:11px;color:var(--muted-fg);margin-top:2px}
+.sb-nav{padding:0 12px;margin-bottom:8px}
+.nav-btn{
+  width:100%;display:flex;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:var(--r);
+  font-size:14px;color:var(--muted-fg);
+  transition:background .15s,color .15s;margin-bottom:2px;
+}
+.nav-btn:hover{background:color-mix(in oklch,var(--accent) 50%,transparent);color:var(--fg)}
+.nav-btn.active{background:var(--accent);color:var(--fg);box-shadow:0 1px 3px oklch(0 0 0/.2)}
+.nav-btn svg{width:16px;height:16px;flex-shrink:0}
+
+.sb-section-label{
+  padding:0 12px;margin:16px 0 4px;
+  font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-fg);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.domains-list{flex:1;overflow-y:auto;padding:0 12px 16px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.domain-btn{
+  width:100%;display:flex;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:var(--r);
+  text-align:left;transition:background .15s;margin-bottom:2px;
+}
+.domain-btn:hover{background:color-mix(in oklch,var(--accent) 40%,transparent)}
+.domain-btn.active{background:color-mix(in oklch,var(--primary) 10%,transparent);box-shadow:0 0 0 1px color-mix(in oklch,var(--primary) 30%,transparent)}
+.domain-ava{
+  width:32px;height:32px;border-radius:8px;flex-shrink:0;
+  background:var(--muted);display:grid;place-items:center;
+  font-size:11px;font-weight:600;color:var(--muted-fg);
+}
+.domain-btn.active .domain-ava{background:var(--primary);color:var(--primary-fg)}
+.domain-name{font-size:13px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.check-icon{color:var(--primary);flex-shrink:0}
+
+/* main */
+.main{flex:1;min-width:0;padding-bottom:100px;position:relative;z-index:1}
+
+/* topbar */
+.topbar{padding:20px 32px;display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.topbar-logo{display:none}
+.tb-domain-label{font-size:11px;color:var(--muted-fg);margin-bottom:2px}
+.tb-domain-btn{
+  display:flex;align-items:center;gap:8px;
+  font-size:22px;font-weight:600;letter-spacing:-.04em;
+  color:var(--fg);max-width:400px;
+}
+.tb-domain-btn svg{color:var(--muted-fg);width:16px;height:16px;transition:color .15s}
+.tb-domain-btn:hover svg{color:var(--fg)}
+.tb-last{font-size:11px;color:var(--muted-fg);margin-top:2px}
+.tb-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+.range-group{
+  display:flex;align-items:center;gap:4px;
+  padding:4px;border-radius:var(--r);
+  background:color-mix(in oklch,var(--card) 60%,transparent);
+  border:1px solid var(--border);backdrop-filter:blur(8px);
+}
+.range-btn{
+  padding:6px 12px;font-size:12px;border-radius:calc(var(--r) - 2px);
+  font-weight:500;color:var(--muted-fg);transition:all .15s;
+}
+.range-btn.active{background:var(--primary);color:var(--primary-fg)}
+.refresh-btn{
+  padding:8px;border-radius:var(--r);
+  background:color-mix(in oklch,var(--card) 60%,transparent);
+  border:1px solid var(--border);backdrop-filter:blur(8px);
+  color:var(--muted-fg);transition:color .15s;display:grid;place-items:center;
+}
+.refresh-btn:hover{color:var(--fg)}
+.refresh-btn svg{width:16px;height:16px}
+.spinning{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* content */
+.content{padding:0 32px 32px}
+
+/* error */
+.error-banner{
+  display:flex;align-items:flex-start;gap:12px;
+  border-radius:var(--r);border:1px solid color-mix(in oklch,var(--destructive) 30%,transparent);
+  background:color-mix(in oklch,var(--destructive) 10%,transparent);
+  padding:12px 16px;font-size:13px;margin-bottom:16px;
+}
+.error-banner svg{color:var(--destructive);flex-shrink:0;margin-top:2px;width:16px;height:16px}
+.error-title{font-weight:500;margin-bottom:2px}
+.error-msg{font-size:11px;color:var(--muted-fg);word-break:break-all}
+
+/* metrics grid */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.metric-card{
+  background:linear-gradient(180deg,color-mix(in oklch,var(--card) 80%,transparent),color-mix(in oklch,var(--card) 40%,transparent));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);box-shadow:var(--shadow);
+  border-radius:var(--r);padding:16px 20px;position:relative;overflow:hidden;
+}
+.metric-card.highlight{box-shadow:var(--shadow),0 0 0 1px color-mix(in oklch,var(--primary) 30%,transparent)}
+.metric-card.highlight::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,color-mix(in oklch,var(--primary) 10%,transparent),transparent);
+  pointer-events:none;
+}
+.metric-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.metric-label{font-size:12px;color:var(--muted-fg)}
+.metric-top svg{width:16px;height:16px;color:var(--muted-fg)}
+.metric-card.highlight .metric-top svg{color:var(--primary)}
+.metric-val{font-size:22px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+
+/* charts row */
+.charts-row{display:grid;grid-template-columns:1fr 380px;gap:16px;margin-bottom:24px}
+.chart-card{
+  background:linear-gradient(180deg,color-mix(in oklch,var(--card) 80%,transparent),color-mix(in oklch,var(--card) 40%,transparent));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);box-shadow:var(--shadow);
+  border-radius:var(--r);padding:20px;
+}
+.chart-head{margin-bottom:16px}
+.chart-title{font-size:14px;font-weight:600}
+.chart-sub{font-size:12px;color:var(--muted-fg);margin-top:2px}
+.chart-area{width:100%;height:280px}
+.chart-empty{height:280px;display:grid;place-items:center;font-size:12px;color:var(--muted-fg)}
+
+/* mini stats */
+.mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.mini-card{
+  border-radius:calc(var(--r) - 2px);
+  border:1px solid var(--border);
+  background:color-mix(in oklch,var(--card) 40%,transparent);
+  backdrop-filter:blur(8px);padding:16px;
+}
+.mini-label{display:flex;align-items:center;justify-content:space-between;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-fg);margin-bottom:8px}
+.mini-label svg{width:14px;height:14px}
+.mini-val{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* table */
+.table-card{
+  background:linear-gradient(180deg,color-mix(in oklch,var(--card) 80%,transparent),color-mix(in oklch,var(--card) 40%,transparent));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);box-shadow:var(--shadow);
+  border-radius:var(--r);overflow:hidden;
+}
+.table-head-card{padding:16px 20px;border-bottom:1px solid var(--border)}
+.table-head-title{font-size:14px;font-weight:600}
+.table-head-sub{font-size:12px;color:var(--muted-fg);margin-top:2px}
+.table-scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+table{width:100%}
+thead th{
+  padding:12px 20px;text-align:left;
+  font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted-fg);font-weight:500;
+}
+thead th:not(:first-child){text-align:right}
+tbody tr{border-top:1px solid color-mix(in oklch,var(--border) 60%,transparent);transition:background .1s}
+tbody tr:hover{background:color-mix(in oklch,var(--accent) 30%,transparent)}
+tbody td{padding:12px 20px;font-size:13px;font-variant-numeric:tabular-nums}
+tbody td:not(:first-child){text-align:right}
+.td-date{color:var(--muted-fg)}
+.td-revenue{font-weight:500;color:var(--primary)}
+
+/* domains tab */
+.domains-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.domain-card{
+  background:linear-gradient(180deg,color-mix(in oklch,var(--card) 80%,transparent),color-mix(in oklch,var(--card) 40%,transparent));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);box-shadow:var(--shadow);
+  border-radius:var(--r);padding:20px;
+}
+.domain-card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.domain-ava2{
+  width:40px;height:40px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,color-mix(in oklch,var(--primary) 30%,transparent),color-mix(in oklch,var(--chart2) 30%,transparent));
+  display:grid;place-items:center;font-size:12px;font-weight:600;
+}
+.domain-card-name{font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.domain-card-ctr{font-size:12px;color:var(--muted-fg);margin-top:2px}
+.kv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.kv-item{background:color-mix(in oklch,var(--muted) 40%,transparent);border-radius:8px;padding:8px}
+.kv-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-fg)}
+.kv-val{font-size:13px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+
+/* settings */
+.settings-wrap{max-width:520px}
+.settings-card{
+  background:linear-gradient(180deg,color-mix(in oklch,var(--card) 80%,transparent),color-mix(in oklch,var(--card) 40%,transparent));
+  backdrop-filter:blur(14px);border:1px solid var(--border);box-shadow:var(--shadow);
+  border-radius:var(--r);padding:20px;
+}
+.settings-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.settings-info{font-size:13px;color:var(--muted-fg);line-height:1.6}
+code{
+  padding:2px 6px;border-radius:4px;
+  background:color-mix(in oklch,var(--muted) 60%,transparent);
+  font-family:monospace;font-size:11px;
+}
+
+/* mobile dock */
+.mobile-dock{
+  display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:40;
+}
+.dock-inner{
+  display:flex;align-items:center;gap:4px;padding:8px;
+  border-radius:18px;border:1px solid var(--border);
+  background:color-mix(in oklch,var(--card) 80%,transparent);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:0 10px 40px -10px oklch(0 0 0/.6);
+}
+.dock-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:8px 16px;border-radius:12px;min-width:64px;
+  font-size:10px;font-weight:500;color:var(--muted-fg);transition:all .15s;
+  position:relative;
+}
+.dock-btn.active{color:var(--primary);background:color-mix(in oklch,var(--primary) 15%,transparent)}
+.dock-btn svg{width:20px;height:20px}
+.dock-dot{position:absolute;bottom:-4px;width:4px;height:4px;border-radius:50%;background:var(--primary)}
+
+/* switcher modal */
+.modal-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding-top:15vh;padding-inline:16px}
+.modal-bg{position:absolute;inset:0;background:color-mix(in oklch,var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
+.modal-box{
+  position:relative;width:100%;max-width:520px;border-radius:var(--r);overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in oklch,var(--card) 90%,transparent),color-mix(in oklch,var(--card) 70%,transparent));
+  backdrop-filter:blur(20px);border:1px solid var(--border);box-shadow:var(--shadow);
+}
+.modal-search{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.modal-search svg{width:16px;height:16px;color:var(--muted-fg);flex-shrink:0}
+.modal-search input{flex:1;font-size:14px;placeholder-color:var(--muted-fg)}
+.modal-list{max-height:320px;overflow-y:auto;padding:8px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+
+/* tab pages */
+.tab-page{display:none}
+.tab-page.active{display:block}
+
+/* skeleton */
+.skeleton{
+  background:linear-gradient(90deg,var(--muted) 25%,color-mix(in oklch,var(--muted) 70%,var(--accent)) 50%,var(--muted) 75%);
+  background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:6px;
+}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* section headers */
+.section-h{margin-bottom:20px}
+.section-h h2{font-size:18px;font-weight:600;letter-spacing:-.03em}
+.section-h p{font-size:12px;color:var(--muted-fg);margin-top:2px}
+
+/* canvas chart styles */
+canvas{display:block}
+
+/* responsive */
+@media(max-width:1100px){.charts-row{grid-template-columns:1fr}.domains-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){
+  .sidebar{display:none}
+  .topbar{padding:16px}
+  .topbar-logo{display:block}
+  .content{padding:0 16px 16px}
+  .metrics-grid{grid-template-columns:repeat(2,1fr)}
+  .mini-grid{grid-template-columns:repeat(2,1fr)}
+  .domains-grid{grid-template-columns:1fr}
+  .mobile-dock{display:block}
+  .main{padding-bottom:80px}
+  .tb-domain-btn{font-size:17px}
+}
+@media(max-width:480px){.metrics-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="glow1"></div>
+<div class="glow2"></div>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-head">
+    <div class="logo-g">G</div>
+    <div>
+      <div class="sb-title">G Dashboard</div>
+      <div class="sb-sub">Monetização</div>
+    </div>
+  </div>
+
+  <nav class="sb-nav">
+    <button class="nav-btn active" onclick="setTab('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-btn" onclick="setTab('domains',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      Domínios
+    </button>
+    <button class="nav-btn" onclick="setTab('reports',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Relatórios
+    </button>
+    <button class="nav-btn" onclick="setTab('settings',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Configurações
+    </button>
+  </nav>
+
+  <div class="sb-section-label">
+    <span>Domínios</span>
+    <span id="domain-count">0</span>
+  </div>
+  <div class="domains-list" id="sidebar-domains">
+    <button class="domain-btn active" onclick="selectDomain('__all__',this)">
+      <div class="domain-ava">∗</div>
+      <span class="domain-name">Todos os domínios</span>
+      <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-logo logo-g" style="width:40px;height:40px;font-size:16px">G</div>
+    <div style="flex:1;min-width:0">
+      <div class="tb-domain-label">Domínio ativo</div>
+      <button class="tb-domain-btn" onclick="openSwitcher()">
+        <span id="active-domain-label">Todos os domínios</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="tb-last" id="last-update" style="display:none"></div>
+    </div>
+    <div class="tb-right">
+      <div class="range-group">
+        <button class="range-btn active" data-range="7" onclick="setRange(7,this)">7d</button>
+        <button class="range-btn" data-range="30" onclick="setRange(30,this)">30d</button>
+        <button class="range-btn" data-range="90" onclick="setRange(90,this)">90d</button>
+      </div>
+      <button class="refresh-btn" onclick="loadData()" title="Atualizar">
+        <svg id="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <div id="error-banner" class="error-banner" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div>
+        <div class="error-title">Falha ao carregar dados</div>
+        <div class="error-msg" id="error-msg"></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab-page active" id="tab-dashboard">
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Cliques</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <div class="metric-val" id="m-clicks">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Impressões</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <div class="metric-val" id="m-imps">—</div>
+        </div>
+        <div class="metric-card highlight">
+          <div class="metric-top">
+            <span class="metric-label">Receita</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary)"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div class="metric-val" id="m-rev">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">CTR</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          </div>
+          <div class="metric-val" id="m-ctr">—</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">Cliques &amp; Impressões</div>
+            <div class="chart-sub">Evolução diária (todos os domínios)</div>
+          </div>
+          <div class="chart-area" id="area-chart-wrap">
+            <div class="chart-empty">A carregar...</div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">Receita</div>
+            <div class="chart-sub">Por dia (USD)</div>
+          </div>
+          <div class="chart-area" id="bar-chart-wrap">
+            <div class="chart-empty">A carregar...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini-card">
+          <div class="mini-label">CPM médio
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div class="mini-val" id="m-cpm">—</div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-label">CPC médio
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <div class="mini-val" id="m-cpc">—</div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-label">Lucro est. (70%)
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          </div>
+          <div class="mini-val" id="m-profit">—</div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-head-card">
+          <div class="table-head-title">Estatísticas detalhadas</div>
+          <div class="table-head-sub">Performance por dia</div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Cliques</th>
+                <th>Impressões</th>
+                <th>CTR</th>
+                <th>CPM</th>
+                <th>Receita</th>
+              </tr>
+            </thead>
+            <tbody id="stats-tbody">
+              <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted-fg);font-size:13px">A carregar...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOMAINS TAB -->
+    <div class="tab-page" id="tab-domains">
+      <div class="section-h">
+        <h2>Domínios</h2>
+        <p>Performance agregada por domínio no período</p>
+      </div>
+      <div class="domains-grid" id="domains-grid">
+        <div style="color:var(--muted-fg);font-size:13px">A carregar...</div>
+      </div>
+    </div>
+
+    <!-- REPORTS TAB -->
+    <div class="tab-page" id="tab-reports">
+      <div class="section-h">
+        <h2>Relatórios</h2>
+        <p>Histórico completo no período selecionado</p>
+      </div>
+      <div class="table-card">
+        <div class="table-head-card">
+          <div class="table-head-title">Estatísticas por dia</div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Cliques</th>
+                <th>Impressões</th>
+                <th>CTR</th>
+                <th>CPM</th>
+                <th>Receita</th>
+              </tr>
+            </thead>
+            <tbody id="reports-tbody">
+              <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted-fg);font-size:13px">A carregar...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div class="tab-page" id="tab-settings">
+      <div class="section-h">
+        <h2>Configurações</h2>
+        <p>Integração privada</p>
+      </div>
+      <div class="settings-wrap">
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="pulse-dot"></div>
+            <span style="font-size:14px">Conectado à API de monetização</span>
+          </div>
+          <p class="settings-info">
+            Esta dashboard conecta diretamente à API da Adsterra.<br/>
+            Chave API configurada permanentemente no código.<br/>
+            Nenhum dado sensível é exposto publicamente.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<!-- MOBILE DOCK -->
+<nav class="mobile-dock">
+  <div class="dock-inner">
+    <button class="dock-btn active" onclick="setTab('dashboard',this,true)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+      <span class="dock-dot"></span>
+    </button>
+    <button class="dock-btn" onclick="setTab('domains',this,true)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      Domínios
+    </button>
+    <button class="dock-btn" onclick="setTab('reports',this,true)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Relatórios
+    </button>
+    <button class="dock-btn" onclick="setTab('settings',this,true)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Ajustes
+    </button>
+  </div>
+</nav>
+
+<!-- DOMAIN SWITCHER MODAL -->
+<div class="modal-overlay" id="switcher-modal" style="display:none" onclick="closeSwitcherBg(event)">
+  <div class="modal-bg"></div>
+  <div class="modal-box">
+    <div class="modal-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="switcher-search" placeholder="Buscar domínio…" oninput="filterDomains(this.value)"/>
+    </div>
+    <div class="modal-list" id="switcher-list"></div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────
+const API_KEY  = '81156a910b28c70c9e1c5ddb76302a6f';
+const API_BASE = 'https://api3.adsterratools.com/publisher';
+
+// ── STATE ───────────────────────────
+let currentRange = 7;
+let currentDomain = '__all__';
+let allData = null;
+let allDomains = [];
+
+// ── FORMAT ──────────────────────────
+const fmtInt   = n => Number(n||0).toLocaleString('pt-BR');
+const fmtMoney = n => '$' + Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtCpm   = n => '$' + Number(n||0).toFixed(3);
+const fmtCtr   = n => Number(n||0).toFixed(2) + '%';
+
+// ── DATE ────────────────────────────
+function getDateRange(days){
+  const end   = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - (days - 1));
+  const f = d => d.toISOString().slice(0,10);
+  return { start: f(start), end: f(end) };
+}
+
+// ── API ─────────────────────────────
+async function fetchAPI(path){
+  const r = await fetch(API_BASE + path, {
+    headers:{ 'X-API-Key': API_KEY, 'Accept': 'application/json' }
+  });
+  if(!r.ok) throw new Error(`Adsterra ${r.status}: ${await r.text().catch(()=>'')}`);
+  return r.json();
+}
+
+// ── LOAD ────────────────────────────
+async function loadData(){
+  const icon = document.getElementById('refresh-icon');
+  icon.classList.add('spinning');
+  document.getElementById('error-banner').style.display = 'none';
+
+  const { start, end } = getDateRange(currentRange);
+  const qs = `start_date=${start}&finish_date=${end}`;
+
+  try {
+    const [domainsResp, byDateResp, byDomainResp] = await Promise.all([
+      fetchAPI('/domains.json'),
+      fetchAPI(`/stats.json?${qs}&group_by=date`),
+      fetchAPI(`/stats.json?${qs}&group_by=domain`)
+    ]);
+
+    const domains = (domainsResp.items || []).map(d=>({ id:d.id, title:d.title }));
+    const domainMap = new Map(domains.map(d=>[d.id, d.title]));
+
+    const byDate = (byDateResp.items || []).map(r=>({
+      date:        r.date,
+      clicks:      Number(r.clicks)     || 0,
+      impressions: Number(r.impression) || 0,
+      ctr:         Number(r.ctr)        || 0,
+      cpm:         Number(r.cpm)        || 0,
+      revenue:     Number(r.revenue)    || 0
+    }));
+
+    const byDomain = (byDomainResp.items || []).map(r=>({
+      domain:      domainMap.get(r.domain) || String(r.domain||''),
+      clicks:      Number(r.clicks)     || 0,
+      impressions: Number(r.impression) || 0,
+      ctr:         Number(r.ctr)        || 0,
+      cpm:         Number(r.cpm)        || 0,
+      revenue:     Number(r.revenue)    || 0
+    }));
+
+    const totals = byDate.reduce((a,r)=>{
+      a.clicks      += r.clicks;
+      a.impressions += r.impressions;
+      a.revenue     += r.revenue;
+      return a;
+    }, {clicks:0,impressions:0,revenue:0});
+    totals.revenue = +totals.revenue.toFixed(4);
+    totals.ctr     = totals.impressions ? +((totals.clicks/totals.impressions)*100).toFixed(3) : 0;
+    totals.cpm     = totals.impressions ? +((totals.revenue/totals.impressions)*1000).toFixed(4) : 0;
+    totals.cpc     = totals.clicks      ? +(totals.revenue/totals.clicks).toFixed(4) : 0;
+
+    allData    = { domains, byDate, byDomain, totals };
+    allDomains = domains;
+
+    if(byDateResp.dbLastUpdateTime){
+      const el = document.getElementById('last-update');
+      el.textContent = 'Atualizado: ' + byDateResp.dbLastUpdateTime;
+      el.style.display = 'block';
+    }
+
+    renderAll();
+
+  } catch(e){
+    showError(e.message || 'Erro desconhecido');
+  }
+
+  icon.classList.remove('spinning');
+}
+
+// ── RENDER ──────────────────────────
+function renderAll(){
+  if(!allData) return;
+  renderMetrics();
+  renderCharts();
+  renderTable();
+  renderDomains();
+  renderSidebarDomains();
+}
+
+function getActiveDomainStat(){
+  if(!allData || currentDomain === '__all__') return null;
+  return allData.byDomain.find(r => r.domain === currentDomain) || null;
+}
+
+function renderMetrics(){
+  const t = allData.totals;
+  const ds = getActiveDomainStat();
+  const clicks = ds ? ds.clicks : t.clicks;
+  const imps   = ds ? ds.impressions : t.impressions;
+  const rev    = ds ? ds.revenue : t.revenue;
+  const ctr    = ds ? ds.ctr : t.ctr;
+
+  document.getElementById('m-clicks').textContent = fmtInt(clicks);
+  document.getElementById('m-imps').textContent   = fmtInt(imps);
+  document.getElementById('m-rev').textContent    = fmtMoney(rev);
+  document.getElementById('m-ctr').textContent    = fmtCtr(ctr);
+  document.getElementById('m-cpm').textContent    = fmtCpm(ds ? ds.cpm : t.cpm);
+  document.getElementById('m-cpc').textContent    = fmtCpm(t.cpc);
+  document.getElementById('m-profit').textContent = fmtMoney(rev * 0.7);
+}
+
+// ── SVG CHARTS ──────────────────────
+function renderCharts(){
+  const rows = allData.byDate;
+  renderAreaChart(rows);
+  renderBarChart(rows);
+}
+
+function renderAreaChart(rows){
+  const el = document.getElementById('area-chart-wrap');
+  if(!rows.length){ el.innerHTML='<div class="chart-empty">Sem dados no período.</div>'; return; }
+
+  const W=580, H=260;
+  const P={t:14,r:14,b:38,l:54};
+  const cW=W-P.l-P.r, cH=H-P.t-P.b;
+  const n=rows.length;
+  const clicks=rows.map(r=>r.clicks), imps=rows.map(r=>r.impressions);
+  const mC=Math.max(...clicks)||1, mI=Math.max(...imps)||1;
+
+  const xOf=i=>P.l+(i/(n>1?n-1:1))*cW;
+  const yC=v=>P.t+cH-(v/mC)*cH;
+  const yI=v=>P.t+cH-(v/mI)*cH;
+
+  const pathD=(vals,yf)=>vals.map((v,i)=>`${i?'L':'M'}${xOf(i).toFixed(1)},${yf(v).toFixed(1)}`).join(' ');
+  const areaD=(vals,yf)=>pathD(vals,yf)+` L${xOf(n-1).toFixed(1)},${(P.t+cH).toFixed(1)} L${P.l},${(P.t+cH).toFixed(1)} Z`;
+
+  const li=n<=6?rows.map((_,i)=>i):[0,Math.floor(n*.2),Math.floor(n*.4),Math.floor(n*.6),Math.floor(n*.8),n-1];
+  const xLbl=li.map(i=>`<text x="${xOf(i).toFixed(1)}" y="${H-6}" fill="#66728a" font-size="10" text-anchor="middle">${rows[i].date.slice(5)}</text>`).join('');
+  const yLbl=[0,.25,.5,.75,1].map(f=>{
+    const v=mC*f;
+    return `<text x="${P.l-5}" y="${(P.t+cH-(f)*cH).toFixed(1)}" fill="#66728a" font-size="10" text-anchor="end" dominant-baseline="middle">${v>=1000?(v/1000).toFixed(0)+'k':v.toFixed(0)}</text>`;
+  }).join('');
+  const grid=[.25,.5,.75,1].map(f=>`<line x1="${P.l}" y1="${(P.t+cH-f*cH).toFixed(1)}" x2="${P.l+cW}" y2="${(P.t+cH-f*cH).toFixed(1)}" stroke="oklch(0.28 0.015 250/70%)" stroke-dasharray="3 3"/>`).join('');
+
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">
+    <defs>
+      <linearGradient id="gC" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="oklch(0.74 0.16 155)" stop-opacity=".45"/>
+        <stop offset="100%" stop-color="oklch(0.74 0.16 155)" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gI" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="oklch(0.70 0.17 230)" stop-opacity=".35"/>
+        <stop offset="100%" stop-color="oklch(0.70 0.17 230)" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${grid}
+    <path d="${areaD(imps,yI)}" fill="url(#gI)"/>
+    <path d="${pathD(imps,yI)}" fill="none" stroke="oklch(0.70 0.17 230)" stroke-width="2"/>
+    <path d="${areaD(clicks,yC)}" fill="url(#gC)"/>
+    <path d="${pathD(clicks,yC)}" fill="none" stroke="oklch(0.74 0.16 155)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${yLbl}${xLbl}
+  </svg>`;
+}
+
+function renderBarChart(rows){
+  const el = document.getElementById('bar-chart-wrap');
+  if(!rows.length){ el.innerHTML='<div class="chart-empty">Sem dados.</div>'; return; }
+
+  const W=360, H=260;
+  const P={t:14,r:10,b:38,l:54};
+  const cW=W-P.l-P.r, cH=H-P.t-P.b;
+  const n=rows.length;
+  const revs=rows.map(r=>r.revenue);
+  const mR=Math.max(...revs)||1;
+
+  const barW=Math.max(2, cW/n - 2);
+  const xOf=i=>P.l + i*(cW/n) + (cW/n-barW)/2;
+  const yR=v=>P.t+cH-(v/mR)*cH;
+
+  const bars=rows.map((r,i)=>{
+    const bH=Math.max(2,(r.revenue/mR)*cH);
+    const x=xOf(i).toFixed(1);
+    const y=(P.t+cH-bH).toFixed(1);
+    return `<rect x="${x}" y="${y}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" fill="oklch(0.74 0.16 155)" rx="3"/>`;
+  }).join('');
+
+  const li=n<=6?rows.map((_,i)=>i):[0,Math.floor(n*.2),Math.floor(n*.4),Math.floor(n*.6),Math.floor(n*.8),n-1];
+  const xLbl=li.map(i=>`<text x="${(xOf(i)+barW/2).toFixed(1)}" y="${H-6}" fill="#66728a" font-size="10" text-anchor="middle">${rows[i].date.slice(5)}</text>`).join('');
+  const yLbl=[0,.25,.5,.75,1].map(f=>{
+    const v=mR*f;
+    return `<text x="${P.l-5}" y="${yR(v).toFixed(1)}" fill="#66728a" font-size="10" text-anchor="end" dominant-baseline="middle">$${v.toFixed(2)}</text>`;
+  }).join('');
+  const grid=[.25,.5,.75,1].map(f=>`<line x1="${P.l}" y1="${yR(mR*f).toFixed(1)}" x2="${P.l+cW}" y2="${yR(mR*f).toFixed(1)}" stroke="oklch(0.28 0.015 250/70%)" stroke-dasharray="3 3"/>`).join('');
+
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">
+    ${grid}${bars}${yLbl}${xLbl}
+  </svg>`;
+}
+
+// ── TABLE ───────────────────────────
+function renderTable(){
+  const rows=[...allData.byDate].reverse();
+  const tbody = id => {
+    if(!rows.length) return '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted-fg);font-size:13px">Sem dados.</td></tr>';
+    return rows.map(r=>`
+      <tr>
+        <td class="td-date">${r.date}</td>
+        <td>${fmtInt(r.clicks)}</td>
+        <td>${fmtInt(r.impressions)}</td>
+        <td>${fmtCtr(r.ctr)}</td>
+        <td>${fmtCpm(r.cpm)}</td>
+        <td class="td-revenue">$${r.revenue.toFixed(4)}</td>
+      </tr>`).join('');
+  };
+  document.getElementById('stats-tbody').innerHTML   = tbody();
+  document.getElementById('reports-tbody').innerHTML = tbody();
+}
+
+// ── DOMAINS ─────────────────────────
+function renderDomains(){
+  const el = document.getElementById('domains-grid');
+  if(!allData.byDomain.length){
+    el.innerHTML='<div style="color:var(--muted-fg);font-size:13px">Nenhum domínio com dados no período.</div>';
+    return;
+  }
+  el.innerHTML = allData.byDomain.map(d=>`
+    <div class="domain-card">
+      <div class="domain-card-head">
+        <div class="domain-ava2">${(d.domain||'').slice(0,2).toUpperCase()}</div>
+        <div>
+          <div class="domain-card-name">${d.domain}</div>
+          <div class="domain-card-ctr">CTR ${fmtCtr(d.ctr)}</div>
+        </div>
+      </div>
+      <div class="kv-grid">
+        <div class="kv-item"><div class="kv-label">Receita</div><div class="kv-val">${fmtMoney(d.revenue)}</div></div>
+        <div class="kv-item"><div class="kv-label">Cliques</div><div class="kv-val">${fmtInt(d.clicks)}</div></div>
+        <div class="kv-item"><div class="kv-label">Impr.</div><div class="kv-val">${fmtInt(d.impressions)}</div></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderSidebarDomains(){
+  const container = document.getElementById('sidebar-domains');
+  document.getElementById('domain-count').textContent = allDomains.length;
+  const all = `<button class="domain-btn ${currentDomain==='__all__'?'active':''}" onclick="selectDomain('__all__',this)">
+    <div class="domain-ava">∗</div>
+    <span class="domain-name">Todos os domínios</span>
+    ${currentDomain==='__all__'?'<svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>':''}
+  </button>`;
+  const items = allDomains.map(d=>`
+    <button class="domain-btn ${currentDomain===d.title?'active':''}" onclick="selectDomain('${d.title.replace(/'/g,"\\'")}',this)">
+      <div class="domain-ava">${d.title.slice(0,2).toUpperCase()}</div>
+      <span class="domain-name">${d.title}</span>
+      ${currentDomain===d.title?'<svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>':''}
+    </button>`).join('');
+  container.innerHTML = all + items;
+}
+
+// ── NAV ─────────────────────────────
+function setTab(tab, btn, fromDock){
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(!fromDock){
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+  } else {
+    document.querySelectorAll('.dock-btn').forEach(b=>{b.classList.remove('active');b.querySelector('.dock-dot')?.remove()});
+    if(btn){ btn.classList.add('active'); const dot=document.createElement('span');dot.className='dock-dot';btn.appendChild(dot); }
+  }
+}
+
+function setRange(r, btn){
+  currentRange = r;
+  document.querySelectorAll('.range-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  loadData();
+}
+
+function selectDomain(d, btn){
+  currentDomain = d;
+  document.getElementById('active-domain-label').textContent = d==='__all__' ? 'Todos os domínios' : d;
+  if(allData){ renderMetrics(); renderSidebarDomains(); }
+  closeSwitcher();
+}
+
+// ── SWITCHER ────────────────────────
+function openSwitcher(){
+  document.getElementById('switcher-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('switcher-search').focus(),100);
+  filterDomains('');
+}
+function closeSwitcher(){ document.getElementById('switcher-modal').style.display='none'; }
+function closeSwitcherBg(e){ if(e.target===document.getElementById('switcher-modal')||e.target.classList.contains('modal-bg')) closeSwitcher(); }
+function filterDomains(q){
+  const filtered = allDomains.filter(d=>d.title.toLowerCase().includes(q.toLowerCase()));
+  const all=`<button class="domain-btn ${currentDomain==='__all__'?'active':''}" onclick="selectDomain('__all__',this);closeSwitcher()" style="width:100%;text-align:left;padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:12px">
+    <div class="domain-ava">∗</div>
+    <span style="flex:1;font-size:14px">Todos os domínios</span>
+    ${currentDomain==='__all__'?'<svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>':''}
+  </button>`;
+  const items=filtered.map(d=>`
+    <button class="domain-btn ${currentDomain===d.title?'active':''}" onclick="selectDomain('${d.title.replace(/'/g,"\\'")}',this)" style="width:100%;text-align:left;padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:12px">
+      <div class="domain-ava">${d.title.slice(0,2).toUpperCase()}</div>
+      <span style="flex:1;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${d.title}</span>
+      ${currentDomain===d.title?'<svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>':''}
+    </button>`).join('');
+  document.getElementById('switcher-list').innerHTML = all + (filtered.length ? items : '<div style="padding:24px;text-align:center;font-size:13px;color:var(--muted-fg)">Nenhum domínio</div>');
+}
+
+// ── ERROR ────────────────────────────
+function showError(msg){
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-banner').style.display = 'flex';
+}
+
+// ── INIT ────────────────────────────
+loadData();
+</script>
+</body>
+</html>
